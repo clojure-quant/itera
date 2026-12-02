@@ -31,14 +31,6 @@ clj -X:itera
 ```
 open browser on localhost:5000/itera
 
-["/public" 
-     {:name :itera-public
-      :title "Itera Public"
-      :hyper/disabled? true
-      :get (fn [req]
-             ; serve resource 
-                )}]
-
 ---
 
 create itera.plot/glide-grid/glide-grid
