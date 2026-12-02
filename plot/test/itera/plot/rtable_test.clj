@@ -113,3 +113,14 @@
       (is (= {:page/row-size 10 :page/total 3 :page/current 1}
              (spec-plot/init-page v spec window)))
       (is (= 5 (count (body-rows (paged v {:page/total 3 :page/current 3}))))))))
+
+(deftest non-table-data-fallback-test
+  (testing "data without itera-table-info renders the fallback heading"
+    (let [v (rtable/rtable {:a 1 :b 2})]
+      (is (= [:h1 "input-data does not implement protocol itera-table-info"]
+             (spec-plot/to-hiccup v)))
+      (is (not (satisfies? spec-plot/itera-spec-plot v)))
+      (is (not (satisfies? spec-plot/itera-page-plot v)))))
+  (testing "nil still renders an empty table"
+    (is (= :div (first (spec-plot/to-hiccup (rtable/rtable nil)))))
+    (is (satisfies? spec-plot/itera-spec-plot (rtable/rtable nil)))))

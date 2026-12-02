@@ -21,10 +21,12 @@
    Legacy column vectors are not accepted: a non-map spec, or a map without a
    vector :columns, renders an error block.
 
-   `data` may be any table value implementing
-   itera.value.protocol/itera-table-info (a vector/seq of row maps or a
-   tech.ml/tablecloth dataset); it is stored as-is and every count / slice /
-   type / row-map step goes through that protocol.  With no spec given,
+   `data` must implement itera.value.protocol/itera-table-info (a vector/seq
+   of row maps or a tech.ml/tablecloth dataset); it is stored as-is and every
+   count / slice / type / row-map step goes through that protocol.  A non-nil
+   value that does not implement that protocol renders a fallback heading
+   instead of an empty table.  `nil` still renders the empty-table UI.  With no
+   spec given,
    columns are derived from the table's column-info keys (the header via the
    existing `header-label`).  The spec editor is a table UI
    (itera.plot.rtable-format-ui/rtable-format-edit-ui) that writes plain EDN,
@@ -267,8 +269,19 @@
     (let [{:keys [total]} (page-geometry (spec-plot/total-rows data) spec window)]
       (page-editor/page-editor-view total page-a))))
 
+(def error-message
+  "input-data does not implement protocol itera-table-info")
+
+(defrecord RtableError []
+  spec-plot/itera-convertable
+  (to-hiccup [_]
+    [:h1 error-message]))
+
 (defn rtable
   [data]
-  (->Rtable (or data [])))
+  (if (or (nil? data)
+          (satisfies? spec-plot/itera-table-info data))
+    (->Rtable (or data []))
+    (->RtableError)))
 
 (defmethod template/templateable-plot :rtable [_] rtable)

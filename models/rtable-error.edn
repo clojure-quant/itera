@@ -1,0 +1,22 @@
+{:graph/name "rtable-error"
+ :nodes
+ [{:id "invalid-data"
+   :label "non-table data (map)"
+   :type :value
+   :value/editor :edn
+   :show? false
+   :position {:x 120 :y 120}
+   :value {:a 1 :b 2}}
+  {:id "rtable-error-plot"
+   :label "rtable (invalid data)"
+   :type :formula
+   :show? true
+   :position {:x 480 :y 120}
+   :code
+   "(fn [ctx data]\n  ((requiring-resolve 'itera.plot.rtable/rtable) data))"}]
+ :edges
+ [{:id "e-invalid-data-plot"
+   :source-node "invalid-data"
+   :source-port "out"
+   :target-node "rtable-error-plot"
+   :target-port "data"}]}
