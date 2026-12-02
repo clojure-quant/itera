@@ -1,0 +1,26 @@
+{:graph/name "perf-test-1"
+ :nodes
+ [{:id "input-node"
+   :label "input"
+   :type :value
+   :value/editor :option-ui
+   :show? true
+   :position {:x 60 :y 120}
+   :value {:n 1}
+   :option-ui
+   [{:path [:n]
+     :type :select
+     :name "n"
+     :spec "[1 2 3 4 5 6 7 8 9 10]"}]}
+  {:id "formula-node"
+   :label "formula"
+   :type :formula
+   :show? true
+   :position {:x 360 :y 120}
+   :code "(fn [ctx n]\n  (Thread/sleep 2500)\n  (* (:n n) 100))"}]
+ :edges
+ [{:id "e-input-formula"
+   :source-node "input-node"
+   :source-port "out"
+   :target-node "formula-node"
+   :target-port "n"}]}

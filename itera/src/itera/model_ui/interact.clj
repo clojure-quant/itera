@@ -13,7 +13,9 @@
             [itera.option.core :as options]
             [itera.value.protocol :as spec-plot]
             [itera.model-ui.cell-ui :as cell-ui]
-            [itera.model.ui :as rui]))
+            [itera.model.ui :as rui]
+            [itera.model.core :refer [create-no-val]]
+            ))
 
 (defn- close-spec!
   "Read the popup editor text as EDN and persist it onto the node's :spec,
@@ -56,6 +58,13 @@
                  :data-on:click (h/action (close-spec! this node-id code-a popup-a))}
         "Close"]]]]))
 
+(defn set-node-value [this node-id val]
+  ; by pushing through first a no-val the ui of the dependents will
+  ; be "reset"
+  (rui/set-node-value this node-id (create-no-val "input change"))
+  (rui/set-node-value this node-id val))
+
+
 (defn interact-view [r]
   (let [{:keys [this]} r
         index-a (:index this)
@@ -84,8 +93,8 @@
               {:group (keyword "model" node-id)
                :spec spec
                :value value
-               :set-fn (fn [p v] (rui/set-node-value this node-id (assoc-in base p v)))
-               :update-fn (fn [p f] (rui/set-node-value this node-id (update-in base p f)))})]))
+               :set-fn (fn [p v] (set-node-value this node-id (assoc-in base p v)))
+               :update-fn (fn [p f] (set-node-value this node-id (update-in base p f)))})]))
         [:div {:style {:color "#64748b" :font-size "0.8rem"}}
          "No value nodes with an option-ui spec."])]
      [:div {:class "model-values"

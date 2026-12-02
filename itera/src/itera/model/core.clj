@@ -59,7 +59,7 @@
                           (m/amb (create-no-val "init"))
                           (let [args-vec (seq (m/?> input-f))]
                             (if (some is-no-val? args-vec)
-                              (create-no-val "inputs missing values")
+                              (first (filter is-no-val? args-vec))
                               (try
                                 (m/? (m/via m/cpu (f/run-formula ctx f args-vec)))
                                 (catch Exception ex

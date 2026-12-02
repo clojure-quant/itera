@@ -1,9 +1,11 @@
 .clj-kondo
 .lsp
+.cpcache
+.calva
 .kilo
 demo/.clj-kondo
 demo/.lsp
-demo/.cpcache
+# demo/.cpcache
 .playwright-mcp
 target
 itera/.cpcache
