@@ -7,7 +7,9 @@
 
 (def ^:private graph-names
   ["core-test-compile-error" "core-test-success" "core-test-unconnected-input"
-   "core-test-zero-arg" "core-test-generated-ns" "core-test-provided-ns"])
+   "core-test-zero-arg" "core-test-generated-ns" "core-test-provided-ns"
+   "core-test-forward-ref" "core-test-out-of-order-chain"
+   "core-test-nil-upstream"])
 
 (defn- graph-nss []
   (map #(symbol (str "itera.user." %)) graph-names))
@@ -120,3 +122,43 @@
     (is (= ns-data (:ns-data runner)))
     (is (nil? (:ex (:ns-eval runner))))
     (is (= 41 (rc/get-snapshot runner "n")))))
+
+(deftest create-runner-forward-reference-test
+  (testing "a formula defined before its upstream formula still computes"
+    (let [graph {:graph/name "core-test-forward-ref"
+                 :nodes [{:id "down" :type :formula :code "(fn [x] [:got x])"}
+                         {:id "up" :type :formula :code "(fn [] :hello)"}]
+                 :edges [{:id "e" :source-node "up" :source-port "out"
+                          :target-node "down" :target-port "x"}]}
+          runner (rc/create-runner {} graph)]
+      (is (= [:got :hello] (rc/get-snapshot runner "down")))
+      (is (= :hello (rc/get-snapshot runner "up"))))))
+
+(deftest create-runner-out-of-order-chain-test
+  (testing "a reversed three-node chain is created in dependency order"
+    (let [graph {:graph/name "core-test-out-of-order-chain"
+                 :nodes [{:id "down" :type :formula :code "(fn [x] (inc x))"}
+                         {:id "middle" :type :formula :code "(fn [x] (* 2 x))"}
+                         {:id "up" :type :formula :code "(fn [] 10)"}]
+                 :edges [{:id "e-1" :source-node "up" :source-port "out"
+                          :target-node "middle" :target-port "x"}
+                         {:id "e-2" :source-node "middle" :source-port "out"
+                          :target-node "down" :target-port "x"}]}
+          runner (rc/create-runner {} graph)]
+      (is (= 21 (rc/get-snapshot runner "down")))
+      (is (= 20 (rc/get-snapshot runner "middle")))
+      (is (= 10 (rc/get-snapshot runner "up"))))))
+
+(deftest create-runner-nil-upstream-test
+  (testing "an edge to a non-existent upstream becomes unconnected-input no-val"
+    (let [graph {:graph/name "core-test-nil-upstream"
+                 :nodes [{:id "dep" :type :formula :code "(fn [x] x)"}]
+                 :edges [{:id "e" :source-node "ghost" :source-port "out"
+                          :target-node "dep" :target-port "x"}]}
+          runner (rc/create-runner {} graph)
+          node (rc/get-node runner "dep")
+          values (m/? (m/reduce conj [] (:out node)))]
+      (is (= 1 (count values)))
+      (let [v (first values)]
+        (is (rc/is-no-val? v))
+        (is (= "unconnected input: x" (:message-text v)))))))

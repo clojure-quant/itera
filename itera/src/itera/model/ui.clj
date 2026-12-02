@@ -446,23 +446,7 @@
             (recur (conj seen id) (into (pop queue) (get adj id [])))))))))
 
 (defn- topo-formula-order [model]
-  (let [fids (formula-id-set model)
-        fedges (filter #(and (contains? fids (:source-node %))
-                             (contains? fids (:target-node %)))
-                       (:edges model))
-        deps (reduce (fn [m e]
-                       (update m (:target-node e) (fnil conj #{}) (:source-node e)))
-                     {}
-                     fedges)]
-    (loop [done #{} out [] remaining fids]
-      (if (empty? remaining)
-        out
-        (let [ready (filter (fn [id] (every? done (get deps id #{}))) remaining)]
-          (if (empty? ready)
-            (into out remaining)
-            (recur (into done ready)
-                   (into out ready)
-                   (reduce disj remaining ready))))))))
+  (map :id (rc/formula-topo-order model)))
 
 (defn- recompute-formula! [this start-id]
   (let [r (:runner this)

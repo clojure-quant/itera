@@ -31,6 +31,35 @@
        (map (juxt :target-port :source-node))
        (into {})))
 
+(defn formula-topo-order
+  "Return the model's formula nodes in dependency order: every formula follows
+   the formula nodes feeding it.  Model-file order is preserved among
+   independent nodes.  On a cycle or unresolved dependency the remaining nodes
+   are appended in model order instead of throwing, matching itera's tolerance
+   for partially-connected graphs."
+  [{:keys [nodes edges]}]
+  (let [formula-nodes (filter #(= :formula (:type %)) nodes)
+        formula-ids (set (map :id formula-nodes))
+        deps (reduce (fn [m e]
+                       (let [source (:source-node e)
+                             target (:target-node e)]
+                         (if (and (contains? formula-ids source)
+                                  (contains? formula-ids target))
+                           (update m target (fnil conj #{}) source)
+                           m)))
+                     {}
+                     edges)]
+    (loop [done #{} out [] remaining formula-nodes]
+      (if (empty? remaining)
+        out
+        (let [ready (filter (fn [n] (every? done (get deps (:id n) #{}))) remaining)]
+          (if (empty? ready)
+            (into out remaining)
+            (let [ready-ids (set (map :id ready))]
+              (recur (into done ready-ids)
+                     (into out ready)
+                     (filterv (fn [n] (not (contains? ready-ids (:id n)))) remaining)))))))))
+
 ; no value
 
 (defrecord no-val [message-text ex]
@@ -73,8 +102,9 @@
 (defn create-formula-node [{:keys [ctx graph-ns edges-a] :as r} {:keys [id code] :as persistent}]
   (let [input-dict (inputs-for-formula @edges-a id)
         input-flow-dict (->> input-dict
-                             (map (fn [[arg node-id]]
-                                    [arg (:out (get-node r node-id))]))
+                             (keep (fn [[arg node-id]]
+                                     (when-let [out (:out (get-node r node-id))]
+                                       [arg out])))
                              (into {}))
         compiled (util/compile-formula graph-ns code)
         {:keys [fn args ctx? value flow?] :as formula} (f/create-formula compiled)
@@ -135,8 +165,7 @@
         value-nodes (->> nodes
                          (filter #(= :value (:type %))))
         _ (doall (map (comp  #(add-node! this %) create-value-node) value-nodes))
-        formula-nodes (->> nodes
-                           (filter #(= :formula (:type %))))
+        formula-nodes (formula-topo-order persistent-data)
         _ (doall (map (comp  #(add-node! this %) #(create-formula-node this %)) formula-nodes))]
     this))
 
