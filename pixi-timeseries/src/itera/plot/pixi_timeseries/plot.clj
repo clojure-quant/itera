@@ -90,7 +90,8 @@
    window because pixi cannot measure the DOM.  
    `select-rows` and `init-window-selector!` are used internally by the paged
    methods and stay public for the legacy demo."
-  (:require [hyper.core :as h]
+  (:require [clojure.walk :as walk]
+            [hyper.core :as h]
             [itera.plot.pixi-timeseries.pane-layout :as pane-layout]
             [itera.plot.pixi-timeseries.plot-format-ui :as fmt]
             [itera.plot.pixi-timeseries.plot-page-editor :as page-editor]
@@ -200,7 +201,21 @@
       (swap! plot-options-a assoc :window-selector next-sel))
     result))
 
-(h/defc itera-pixi-timeseries
+(defmacro ^:private defc*
+  "Like `hyper.core/defc`, but strips reader metadata from the body before
+   delegating.  Hyper 0.4.0's `defc` splices the squint source-map segments
+   (derived from form metadata) into the macroexpansion; for a component this
+   large that vector pushes the compiled namespace method past the JVM's 64KB
+   limit (\"Method code too large!\").  With the metadata gone squint emits no
+   segments, so the component compiles.  The only loss is the client-side
+   source map for this one component."
+  [& args]
+  `(hyper.core/defc
+     ~@(walk/postwalk
+         (fn [x] (if (instance? clojure.lang.IObj x) (with-meta x nil) x))
+         args)))
+
+(defc* itera-pixi-timeseries
   "pixi.js time-series viewer in a custom element. `options` is the
    JSON-parsed viewer payload (`:data`, `:charts`, `:window`, optional
    `:heights`); :data holds only the server-side visible row slice.  Each pane

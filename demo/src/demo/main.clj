@@ -50,5 +50,6 @@
                                :get (page-overview/demo-overview-page
                                      (demo-page-links demo-routes))}]]
                     demo-routes)
-      :opts (merge {:port 5000 :static-resources "public"}
+      :opts (merge {:port 5000 :static-resources "public"
+                    :source-map? false}
                    opts)})))

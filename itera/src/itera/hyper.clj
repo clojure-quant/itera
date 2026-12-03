@@ -19,6 +19,13 @@
           required, registering their option editors.  Head declarations may
           be static hiccup or functions of the request returning hiccup; if
           any is dynamic the default head becomes a function too.
+          Hyper-creation keys passed through to hyper.core/create-handler:
+          :head, :static-resources, :static-dir, :watches, :middleware,
+          :render-middleware, :render-error, :base-path, :squint-core-url,
+          :datastar-url (a URL string for the Datastar script; Hyper emits the
+          script tag itself -- do not pass hiccup), :tree-shake?, :source-map?,
+          :webkit-sse-shim?, :not-found, :param-transformer, :render-guard,
+          and :session.  Keys that are absent are left to Hyper's defaults.
    Extra optional key:
      :routes - extra reitit route entries appended after the itera routes
               (see itera.routes/routes).
@@ -38,7 +45,9 @@
                                                      [:head :static-resources :static-dir
                                                       :watches :middleware :render-middleware
                                                       :render-error :base-path :squint-core-url
-                                                      :datastar-script])))
+                                                      :datastar-url :tree-shake? :source-map?
+                                                      :webkit-sse-shim? :not-found
+                                                      :param-transformer :render-guard :session])))
         stop (h/start! handler {:port (:port opts 3000)})]
     {:ctx ctx
      :opts opts
