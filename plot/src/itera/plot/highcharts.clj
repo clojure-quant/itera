@@ -39,17 +39,17 @@
   (render
    [:div {:style "width:100%;height:100%"}])
   (mount [root]
-    (let [H hc/default
+    (let [H (.-default hc)
           el (.querySelector root "div")]
-      (hcmore/default H)
-      (annotations/default H)
+      ((.-default hcmore) H)
+      ((.-default annotations) H)
       (set! (.-chart ctx) (.chart H el options))))
   (update [root]
     (when-let [c (.-chart ctx)] (.destroy c))
-    (let [H hc/default
+    (let [H (.-default hc)
           el (.querySelector root "div")]
-      (hcmore/default H)
-      (annotations/default H)
+      ((.-default hcmore) H)
+      ((.-default annotations) H)
       (set! (.-chart ctx) (.chart H el options))))
   (unmount [_]
     (when-let [c (.-chart ctx)] (.destroy c))))
@@ -61,15 +61,15 @@
   (render
    [:div {:style "width:100%;height:100%"}])
   (mount [root]
-    (let [H hs/default
+    (let [H (.-default hs)
           el (.querySelector root "div")]
-      (hcmore/default H)
+      ((.-default hcmore) H)
       (set! (.-chart ctx) (.stockChart H el options))))
   (update [root]
     (when-let [c (.-chart ctx)] (.destroy c))
-    (let [H hs/default
+    (let [H (.-default hs)
           el (.querySelector root "div")]
-      (hcmore/default H)
+      ((.-default hcmore) H)
       (set! (.-chart ctx) (.stockChart H el options))))
   (unmount [_]
     (when-let [c (.-chart ctx)] (.destroy c))))

@@ -30,7 +30,7 @@
   (render
    [:div {:style "width:100%;height:100%"}])
   (mount [root]
-    (let [P plotly/default
+    (let [P (.-default plotly)
           el (.querySelector root "div")]
       (set! (.-P ctx) P)
       (set! (.-el ctx) el)

@@ -88,7 +88,7 @@
           embed-opts (.-embedOpts options)]
       (set! (.-fileAccess loader) false)
       (set! (.-loader embed-opts) loader)
-      (-> (vega-embed/default el (.-spec options) embed-opts)
+      (-> ((.-default vega-embed) el (.-spec options) embed-opts)
           (.then (fn [res]
                    (set! (.-result ctx) res)
                    (let [spec (.-spec options)
@@ -123,7 +123,7 @@
           embed-opts (.-embedOpts options)]
       (set! (.-fileAccess loader) false)
       (set! (.-loader embed-opts) loader)
-      (-> (vega-embed/default el (.-spec options) embed-opts)
+      (-> ((.-default vega-embed) el (.-spec options) embed-opts)
           (.then (fn [res]
                    (set! (.-result ctx) res)
                    (let [spec (.-spec options)

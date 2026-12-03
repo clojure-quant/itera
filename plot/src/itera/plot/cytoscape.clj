@@ -37,19 +37,19 @@
   (render
    [:div {:style "width:100%;height:100%;position:relative"}])
   (mount [root]
-    (let [C cy/default
+    (let [C (.-default cy)
           el (.querySelector root "div")]
-      (.use C dagre/default)
-      (.use C cose-bilkent/default)
+      (.use C (.-default dagre))
+      (.use C (.-default cose-bilkent))
       (set! (.-container options) el)
       (set! (.-cy ctx) (C options))))
   (update [root]
     ;; First cut: re-create the instance on any attribute change.
     (when-let [c (.-cy ctx)] (.destroy c))
-    (let [C cy/default
+    (let [C (.-default cy)
           el (.querySelector root "div")]
-      (.use C dagre/default)
-      (.use C cose-bilkent/default)
+      (.use C (.-default dagre))
+      (.use C (.-default cose-bilkent))
       (set! (.-container options) el)
       (set! (.-cy ctx) (C options))))
   (unmount [_]

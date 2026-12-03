@@ -28,13 +28,13 @@
   (render
    [:div {:style "width:100%;height:100%"}])
   (mount [root]
-    (let [ListGrid (.-ListGrid cg/default)
+    (let [ListGrid (.-ListGrid (.-default cg))
           el (.querySelector root "div")]
       (set! (.-parentElement options) el)
       (set! (.-grid ctx) (new ListGrid options))))
   (update [root]
     (when-let [g (.-grid ctx)] (.dispose g))
-    (let [ListGrid (.-ListGrid cg/default)
+    (let [ListGrid (.-ListGrid (.-default cg))
           el (.querySelector root "div")]
       (set! (.-parentElement options) el)
       (set! (.-grid ctx) (new ListGrid options))))
