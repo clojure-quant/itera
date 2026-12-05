@@ -8,8 +8,7 @@
   (:require [clojure.pprint :as pprint]
             [hyper.core :as h]
             [itera.value.protocol :as spec-plot]
-            [itera.value.converter :as converter]
-            [itera.model-ui.container :as container]
+            [itera.value.ui :as value-ui]
             [itera.model.ui :as rui]))
 
 (def container-dimension
@@ -107,21 +106,7 @@
                                        :font-size "0.8rem"}}
                         label]]
 
-                      (if page?
-                        [:div {:style {:display "flex"
-                                       :flex-direction "column"
-                                       :gap "0.35rem"}}
-                         (container/container
-                          window-a
-                          (spec-plot/to-formatted-paged-hiccup
-                           v spec window @page-a))
-                         [:div {:style {:max-width (str (:width window) "px")}}
-                          (spec-plot/page-editor v spec window page-a)]]
-                        (container/container
-                         window-a
-                         (if spec?
-                           (spec-plot/to-formatted-hiccup v spec window)
-                           (converter/type->hiccup v))))]))
+                      (value-ui/plot-view v spec window-a page-a)]))
 
        ;; no value
        [:div {:style {:display "flex" :flex-direction "column" :gap "0.35rem"}}

@@ -15,7 +15,10 @@
               status @status-a]
           [:div.page
            [:div {:style {:display "flex" :align-items "baseline" :gap "1rem"}}
-            [:h1 "Models"]]
+            [:h1 "Models"]
+            [:a (merge {:style {:font-size "0.85rem" :font-weight "600"}}
+                       (h/navigate :itera-notebook-list))
+             "Notebooks →"]]
            [:form {:data-on:submit__prevent
                    (h/action
                     (let [{:keys [ok? name error]} (rui/create-model! ctx @name*)]

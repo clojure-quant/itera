@@ -1,0 +1,5 @@
+{:description "Amount by category"
+ :mark {:type "bar" :cornerRadiusTopLeft 4 :cornerRadiusTopRight 4}
+ :encoding {:x {:field "category" :type "nominal" :title "Category"}
+            :y {:field "amount" :type "quantitative" :title "Amount"}
+            :color {:field "category" :type "nominal" :legend nil}}}

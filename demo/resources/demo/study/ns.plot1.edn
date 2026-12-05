@@ -1,0 +1,5 @@
+{:description "Study values",
+ :mark {:type "line", :point true},
+ :encoding
+ {:x {:field "week", :type "quantitative", :title "Week"},
+  :y {:field "value", :type "quantitative", :title "Value"}}}

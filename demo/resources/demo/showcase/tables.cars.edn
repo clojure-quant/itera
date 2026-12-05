@@ -1,0 +1,3 @@
+[{:field "make" :headerName "Make"}
+ {:field "model" :headerName "Model"}
+ {:field "price" :headerName "Price" :type "numericColumn"}]

@@ -1,0 +1,4 @@
+{:row-height "1.9rem"
+ :columns [{:path :name :header "Name" :width 140}
+           {:path :age :header "Age" :width 70 :format :nr-format-auto}
+           {:path :team :header "Team" :width 140}]}
