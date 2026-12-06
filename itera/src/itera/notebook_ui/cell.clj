@@ -49,17 +49,20 @@
      (code/code-ui (pprint-form form))]))
 
 (defn- error-block [cell]
-  (when-let [ex (:ex cell)]
-    [:div {:style {:color "#b91c1c"
-                   :background "#fef2f2"
-                   :border "1px solid #fecaca"
-                   :border-radius "0.25rem"
-                   :padding "0.4rem 0.6rem"
-                   :margin-top "0.35rem"
-                   :font-size "0.8rem"
-                   :font-family "monospace"
-                   :white-space "pre-wrap"}}
-     (or (ex-message ex) (str ex))]))
+  (let [message (or (:error-message cell)
+                    (some-> (:ex cell) ex-message)
+                    (some-> (:ex cell) str))]
+    (when message
+      [:div {:style {:color "#b91c1c"
+                     :background "#fef2f2"
+                     :border "1px solid #fecaca"
+                     :border-radius "0.25rem"
+                     :padding "0.4rem 0.6rem"
+                     :margin-top "0.35rem"
+                     :font-size "0.8rem"
+                     :font-family "monospace"
+                     :white-space "pre-wrap"}}
+       message])))
 
 (defn- stdout-block [cell]
   (let [out (:out cell)]

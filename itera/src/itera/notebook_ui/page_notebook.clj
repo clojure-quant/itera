@@ -27,8 +27,17 @@
     :cancelled "Cancelled"
     "Unknown"))
 
-(defn- notebook-body [nb results-a]
-  (let [{:keys [cells status]} @results-a
+(defn- format-calculated-at
+  "Format the stored ISO instant in the server's local time zone."
+  [s]
+  (try
+    (-> (java.time.Instant/parse (str s))
+        (.atZone (java.time.ZoneId/systemDefault))
+        (.format (java.time.format.DateTimeFormatter/ofPattern "yyyy-MM-dd HH:mm:ss")))
+    (catch Throwable _ (str s))))
+
+(defn- notebook-body [ctx nb results-a]
+  (let [{:keys [cells status calculated-at cached?]} @results-a
         {:keys [popup-a code-a]} (cell/spec-cursors (:notebook/name nb))]
     [:div {:style {:position "fixed"
                    :inset "0"
@@ -67,6 +76,19 @@
                              :padding "0.15rem 0.55rem"}
                             (status-style status))}
        (status-text status)]
+      (when cached?
+        [:span {:style {:font-size "0.7rem"
+                        :font-weight "600"
+                        :color "#0369a1"
+                        :background "#e0f2fe"
+                        :border-radius "999px"
+                        :padding "0.15rem 0.55rem"}}
+         "cached"])
+      (when calculated-at
+        [:span {:style {:font-size "0.75rem"
+                        :color "#64748b"
+                        :font-family "monospace"}}
+         (str "Calculated " (format-calculated-at calculated-at))])
       [:span {:style {:flex "1"}}]
       [:button {:type "button"
                 :style {:font-size "0.78rem"
@@ -77,7 +99,7 @@
                         :cursor "pointer"
                         :color "#334155"}
                 :data-on:click
-                (h/action (notebook/eval-notebook-async nb results-a))}
+                (h/action (notebook/eval-notebook-async ctx nb results-a))}
        "Re-run"]]
      [:div {:style {:flex "1"
                     :min-height "0"
@@ -91,9 +113,9 @@
      (cell/spec-popup nb results-a popup-a code-a)]))
 
 (defn notebook-page
-  "Route handler.  Resolves `:notebook-name` from the route and evaluates the
-   notebook on mount."
-  [_ctx]
+  "Route handler.  Resolves `:notebook-name` from the route and, on mount,
+   loads the cached results or evaluates the notebook."
+  [ctx]
   (fn [req]
     (let [notebook-name (get-in req [:hyper/route :path-params :notebook-name])
           nb (notebook/find-notebook notebook-name)]
@@ -101,7 +123,9 @@
        {:mount (fn []
                  (when nb
                    (let [results-a (atom nil)]
-                     (notebook/eval-notebook-async nb results-a)
+                     (if-let [cached (notebook/load-cached-results ctx nb)]
+                       (reset! results-a cached)
+                       (notebook/eval-notebook-async ctx nb results-a))
                      (h/watch! results-a)
                      {:results-a results-a})))
         :render (fn [r _req]
@@ -112,7 +136,7 @@
                      [:a (merge {:style {:font-weight "600"}}
                                 (h/navigate :itera-notebook-list))
                       "← Notebooks"]]
-                    (notebook-body nb (:results-a r))))
+                    (notebook-body ctx nb (:results-a r))))
         :unmount (fn [r]
                    (when r
                      (notebook/cancel-notebook! (:results-a r))))}))))

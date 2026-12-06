@@ -26,7 +26,10 @@
                   :status :pending|:done|:error} ...]}
 
    Named plot formats are read from `<notebook-base>.<plot>.edn` and written
-   back through the notebook UI."
+   back through the notebook UI.
+
+   Successful evaluations are persisted with Nippy into the context's
+   `:notebook-store` directory (see itera.notebook.store)."
   (:require
    [clojure.edn :as edn]
    [clojure.java.io :as io]
@@ -35,6 +38,7 @@
    [clojure.tools.reader :as reader]
    [clojure.tools.reader.reader-types :as reader-types]
    [itera.notebook.discover :as discover]
+   [itera.notebook.store :as store]
    [itera.util.clj :as util]
    [itera.value.protocol :as protocol])
   (:import
@@ -332,7 +336,7 @@
 (defn- current-run? [results-a run-id]
   (= run-id (:current-run-id @results-a)))
 
-(defn- eval-into! [nb results-a run-id]
+(defn- eval-into! [ctx nb results-a run-id]
   (let [cells (:cells @results-a)
         code-cells (filter #(= :code (:type %)) cells)
         derived-ns (some-> (:notebook/ns nb) symbol)
@@ -355,7 +359,12 @@
                 (throw (ex-info "notebook cancelled" {::cancelled true}))
                 (eval-cell! nb results-a run-id index code)))))
         (when (current-run? results-a run-id)
-          (swap! results-a assoc :status :done))
+          (swap! results-a assoc
+                 :status :done
+                 :calculated-at (store/calculated-at-now))
+          (let [saved (store/save-results! ctx nb @results-a)]
+            (when-not (:ok? saved)
+              (swap! results-a assoc :store-error (:error saved)))))
         (catch Throwable e
           (when (current-run? results-a run-id)
             (if (::cancelled (ex-data e))
@@ -389,27 +398,52 @@
 
    (eval-notebook nb)
    (eval-notebook nb results-a)
+   (eval-notebook ctx nb results-a)
 
    NB is a descriptor map or a notebook name.  The results atom is reset to
    the pending cells before evaluation starts, so a watching UI streams each
-   result as it arrives."
-  ([nb] (eval-notebook nb (atom nil)))
-  ([nb results-a]
+   result as it arrives.  On success the results are persisted to the
+   context's notebook store (see itera.notebook.store)."
+  ([nb] (eval-notebook {} nb (atom nil)))
+  ([nb results-a] (eval-notebook {} nb results-a))
+  ([ctx nb results-a]
    (let [nb (resolve-notebook nb)
          run-id (new-run-id)]
      (reset! results-a (initial-results nb run-id))
-     (eval-into! nb results-a run-id)
+     (eval-into! ctx nb results-a run-id)
      results-a)))
 
 (defn eval-notebook-async
   "Like `eval-notebook`, but runs the evaluation in a future so an HTTP render
-   does not block.  Returns RESULTS-A immediately."
-  [nb results-a]
-  (let [nb (resolve-notebook nb)
-        run-id (new-run-id)]
-    (reset! results-a (initial-results nb run-id))
-    (future (eval-into! nb results-a run-id))
-    results-a))
+   does not block.  Returns RESULTS-A immediately.
+
+   (eval-notebook-async nb results-a)
+   (eval-notebook-async ctx nb results-a)"
+  ([nb results-a] (eval-notebook-async {} nb results-a))
+  ([ctx nb results-a]
+   (let [nb (resolve-notebook nb)
+         run-id (new-run-id)]
+     (reset! results-a (initial-results nb run-id))
+     (future (eval-into! ctx nb results-a run-id))
+     results-a)))
+
+(defn- refresh-named-specs
+  "Re-read named plots' format files so an edited format is shown even when the
+   cell values come from the cache."
+  [nb cell]
+  (let [v (:value cell)]
+    (if (and (some? v)
+             (:plot-name cell)
+             (satisfies? protocol/itera-spec-plot v))
+      (merge cell (plot-info nb (:plot-name cell) v))
+      cell)))
+
+(defn load-cached-results
+  "Load NB's cached results from CTX's notebook store, or nil when there is no
+   valid cache.  Named plot formats are refreshed from their EDN files."
+  [ctx nb]
+  (when-let [results (store/load-results ctx nb)]
+    (update results :cells #(mapv (partial refresh-named-specs nb) %))))
 
 (defn cancel-notebook!
   "Ask a running evaluation to stop before its next form."

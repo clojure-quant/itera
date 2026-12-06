@@ -32,6 +32,7 @@ ships with:
 - `/itera/notebook/demo.showcase.basics.inb`
 - `/itera/notebook/demo.showcase.charts.inb`
 - `/itera/notebook/demo.showcase.tables.inb`
+- `/itera/notebook/demo.long-running-calc.inb` (sleeps 30 seconds the first time)
 
 Each top-level form is evaluated sequentially in the notebook's namespace.
 `;;;` comment lines are rendered as Markdown, and values that are plots become
@@ -59,6 +60,21 @@ its editable format is read from and written to
 
 From the REPL, `(itera.notebook/eval-notebook nb)` evaluates a notebook and
 returns the results atom.
+
+### Result cache
+
+When an evaluation completes, the results are persisted with Nippy as
+`<notebook-name>.nippy.gz`. The directory comes from the application context:
+
+```clojure
+{:itera/model-path "../models"
+ :notebook-store   "/tmp/itera-notebook-store"} ; default when absent
+```
+
+Opening a notebook with a cache file shows the stored document immediately and
+the header displays when it was calculated. **Re-run** evaluates again and
+refreshes the cache. Plot format edits are re-read from their EDN files when a
+cached notebook is opened.
 
 ## Run the Demo
 
