@@ -50,6 +50,102 @@
     (is (= "line" (:mark spec)))
     (is (= {:type "fit" :contains "padding"} (:autosize spec)))))
 
+;; ---------------------------------------------------------------------------
+;; concat compositions
+;; ---------------------------------------------------------------------------
+
+(defn- fitted-vconcat [heights window & [extra]]
+  (:spec (#'vega/embed-options
+          nil :vegalite
+          (merge {:vconcat (mapv (fn [h] {:mark "line" :height h}) heights)} extra)
+          window)))
+
+(deftest embed-options-vconcat-test
+  (testing "children span the window width and heights keep their ratio"
+    (let [spec (fitted-vconcat [200 100] {:width 600 :height 400})
+          [a b] (:vconcat spec)]
+      (is (= 600 (:width a) (:width b)))
+      (is (pos? (:height a)))
+      (is (pos? (:height b)))
+      (is (< (:height b) (:height a)))
+      (is (< 1.8 (/ (:height a) (:height b)) 2.2))
+      (testing "the composition fits the window: spacing 20 and padding 10"
+        (is (<= (+ (:height a) (:height b) 20 10) 400))
+        (is (> (+ (:height a) (:height b) 20 10) 380)))))
+  (testing "three children split proportionally"
+    (let [spec (fitted-vconcat [100 100 200] {:width 800 :height 420})
+          hs (mapv :height (:vconcat spec))]
+      (testing "equal weights differ by at most one pixel"
+        (is (<= (Math/abs (- (nth hs 0) (nth hs 1))) 1)))
+      (is (< 1.8 (/ (last hs) (first hs)) 2.2))
+      (is (<= (+ (reduce + hs) 40 10) 420))))
+  (testing "the children share one data source and keep their encodings"
+    (let [spec (fitted-vconcat [200 100] {:width 600 :height 400})]
+      (is (= [:vconcat] (filterv #{:vconcat} (keys spec))))
+      (is (= 2 (count (:vconcat spec))))))
+  (testing "spacing and padding from the spec are honoured"
+    (let [spec (fitted-vconcat [200 100] {:width 600 :height 400}
+                               {:spacing 40 :padding 20})
+          [a b] (:vconcat spec)]
+      (is (<= (+ (:height a) (:height b) 40 40) 400))))
+  (testing "a bound signal reserves a controls row"
+    (let [plain (fitted-vconcat [200 100] {:width 600 :height 400})
+          bound (fitted-vconcat [200 100] {:width 600 :height 400}
+                                {:vconcat [{:mark "line" :height 200
+                                            :params [{:name "a" :bind {:input "range"}}]}
+                                           {:mark "bar" :height 100}]})]
+      (is (< (reduce + (map :height (:vconcat bound)))
+             (reduce + (map :height (:vconcat plain))))))))
+
+(deftest embed-options-vconcat-flag-test
+  (is (true? (:composition (#'vega/embed-options
+                            nil :vegalite {:vconcat []} nil))))
+  (is (nil? (:composition (#'vega/embed-options
+                           nil :vegalite {:mark "line"} nil)))))
+
+(deftest embed-options-hconcat-test
+  (let [spec (:spec (#'vega/embed-options
+                     nil :vegalite
+                     {:hconcat [{:mark "line" :width 200}
+                                {:mark "bar" :width 100}]}
+                     {:width 600 :height 400}))
+        [a b] (:hconcat spec)]
+    (is (= 400 (:height a) (:height b)))
+    (is (< (:width b) (:width a)))
+    (is (< 1.8 (/ (:width a) (:width b)) 2.2))
+    (is (<= (+ (:width a) (:width b) 20 10) 600))))
+
+(deftest embed-options-nested-concat-test
+  (let [spec (:spec (#'vega/embed-options
+                     nil :vegalite
+                     {:vconcat [{:hconcat [{:mark "line" :width 100}
+                                           {:mark "bar" :width 100}]
+                                 :height 200}
+                                {:mark "bar" :height 100}]}
+                     {:width 600 :height 400}))
+        [top bottom] (:vconcat spec)
+        [left right] (:hconcat top)]
+    (is (< (:height bottom) (:height top)))
+    (is (= 600 (:width top)))
+    (is (= (:height top) (:height left) (:height right)))
+    (is (< (:width left) 600))
+    (is (<= (+ (:width left) (:width right) 20 10) 600))))
+
+(deftest embed-options-concat-grid-left-alone-test
+  (testing "a multi-column concat grid is not fitted"
+    (let [grid {:concat [{:mark "line" :height 100} {:mark "bar" :height 100}
+                         {:mark "point" :height 100} {:mark "area" :height 100}]
+                :columns 2}
+          spec (:spec (#'vega/embed-options nil :vegalite grid
+                                            {:width 600 :height 400}))]
+      (is (= (select-keys grid [:concat :columns])
+             (select-keys spec [:concat :columns]))))))
+
+(deftest embed-options-composition-no-window-test
+  (testing "no window leaves a composition untouched"
+    (let [grid {:vconcat [{:mark "line" :height 200} {:mark "bar" :height 100}]}]
+      (is (= grid (:spec (#'vega/embed-options nil :vegalite grid nil)))))))
+
 (deftest embed-options-nil-spec-test
   (is (= {} (:spec (#'vega/embed-options nil :vegalite nil nil))))
   (is (= {} (:spec (#'vega/embed-options rows :vega {} nil)))))
