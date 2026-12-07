@@ -38,11 +38,9 @@
          (into []))))
 
 (defn run-formula [ctx {:keys [fn ctx?]} args-vec]
-  (cond
-    (and ctx? args-vec)
+  ;; always pass ctx when the formula declares it, even with no args left
+  (if ctx?
     (apply fn ctx args-vec)
-
-    :else
     (apply fn args-vec)))
 
 

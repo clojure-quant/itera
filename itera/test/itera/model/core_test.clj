@@ -7,9 +7,9 @@
 
 (def ^:private graph-names
   ["core-test-compile-error" "core-test-success" "core-test-unconnected-input"
-   "core-test-zero-arg" "core-test-generated-ns" "core-test-provided-ns"
-   "core-test-forward-ref" "core-test-out-of-order-chain"
-   "core-test-nil-upstream"])
+   "core-test-zero-arg" "core-test-zero-arg-async" "core-test-generated-ns"
+   "core-test-provided-ns" "core-test-forward-ref"
+   "core-test-out-of-order-chain" "core-test-nil-upstream"])
 
 (defn- graph-nss []
   (map #(symbol (str "itera.user." %)) graph-names))
@@ -91,11 +91,34 @@
                  :edges []}
           runner (rc/create-runner {} graph)
           node (rc/get-node runner "n")
-          values (m/? (m/reduce conj [] (:out node)))]
-      (is (= 1 (count values)))
-      (let [v (first values)]
+          values (atom [])
+          task (m/reduce (fn [_ v] (swap! values conj v) nil) nil (:out node))
+          dispose! (task identity identity)]
+      (try
+        ;; :out is a signal now, so wait for the exception value instead of
+        ;; reducing to completion (which would never return)
+        (let [deadline (+ (System/currentTimeMillis) 2000)]
+          (while (and (not-any? #(some? (:ex %)) @values)
+                      (< (System/currentTimeMillis) deadline))
+            (Thread/sleep 10)))
+        (finally
+          (dispose!)))
+      (let [v (last @values)]
         (is (rc/is-no-val? v))
         (is (= "boom" (ex-message (:ex v))))))))
+
+(deftest create-runner-does-not-block-on-zero-arg-formula-test
+  (testing "create-runner returns before a ctx-only formula finishes"
+    (let [graph {:graph/name "core-test-zero-arg-async"
+                 :nodes [{:id "n" :type :formula
+                          :code "(fn [ctx] (Thread/sleep 2000) :done)"}]
+                 :edges []}
+          t0 (System/nanoTime)
+          runner (rc/create-runner {} graph)
+          elapsed-ms (/ (- (System/nanoTime) t0) 1e6)]
+      (is (< elapsed-ms 1000)
+          (str "create-runner waited " (long elapsed-ms) "ms for the formula"))
+      (is (= :done (rc/get-snapshot runner "n"))))))
 
 (deftest create-runner-generates-ns-data-test
   (let [requires '[[clojure.string :as string]]

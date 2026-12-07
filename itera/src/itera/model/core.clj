@@ -83,7 +83,10 @@
   (instance? no-val v))
 
 (defn clj-calculate [ctx f input-flows]
-  (let [input-f (apply m/latest vector input-flows)
+  (let [input-f (if (seq input-flows)
+                  (apply m/latest vector input-flows)
+                  ;; a formula without inputs still runs once, as a flow
+                  (m/seed [[]]))
         formula-result-f (m/ap
                           (m/amb (create-no-val "init"))
                           (let [args-vec (seq (m/?> input-f))]
@@ -125,12 +128,10 @@
       ; a function that does not compile (or is not a function)
       (nil? fn) persistent
 
-      ; no named arguments (zero-arg or ctx-only): run once, no input flows
+      ; no named arguments (zero-arg or ctx-only): a flow computed once,
+      ; like any other formula - never run it eagerly while building the runner
       (empty? args) (assoc persistent
-                           :out (m/seed [(try
-                                           (f/run-formula ctx formula [])
-                                           (catch Exception ex
-                                             (create-calculation-exception ex)))]))
+                           :out (clj-calculate ctx formula []))
 
       ; not all inputs are connected: surface the missing arg(s) on :out
       (nil? args-vec) (assoc persistent
