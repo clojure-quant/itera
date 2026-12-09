@@ -207,7 +207,7 @@
                 (str " — " plot-name)))]
         (when-let [file (and (:plot-name cell) (notebook/format-path nb (:plot-name cell)))]
           [:div {:style (assoc muted-style :font-family "monospace")}
-           (str "Saved to " (.getName file) " next to the notebook.")])
+           (str "Saved to " (.getName file) " in the notebook's folder.")])
         (when v
           (protocol/spec-editor v spec code-a))
         [:div {:style {:display "flex" :justify-content "space-between" :gap "0.5rem"}}

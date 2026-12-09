@@ -30,7 +30,7 @@
 ;;; ## plot1
 ;;;
 ;;; A named plot keeps an editable format next to the notebook:
-;;; `demo/study/ns.plot1.edn`.  Use **Edit format** below to change it.
+;;; `demo/study/ns/plot1.edn`.  Use **Edit format** below to change it.
 
 (plot "plot1" (vegalite study-rows))
 

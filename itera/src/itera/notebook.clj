@@ -1,9 +1,10 @@
 (ns itera.notebook
   "Notebooks: namespaces evaluated form-by-form into a document.
 
-   A notebook is a classpath resource ending in `.inb.clj` (see
-   itera.notebook.discover).  Each top-level form is evaluated sequentially in
-   one namespace; the form value is added to the document when it is a plot.
+   A notebook is a classpath resource named `inb.clj` in a folder named
+   after its namespace (see itera.notebook.discover).  Each top-level form is
+   evaluated sequentially in one namespace; the form value is added to the
+   document when it is a plot.
    Comment lines beginning with `;;;` are rendered as Markdown.
 
    Public helpers used from notebook source:
@@ -11,8 +12,8 @@
      (code ...)          display the body as a highlighted code block and
                          evaluate it; the body value is returned
      (plot name form)    evaluate `form` and name the plot.  A named plot's
-                         editable format is stored next to the notebook as
-                         `<notebook-base>.<name>.edn`.
+                         editable format is stored in the notebook's folder as
+                         `<name>.edn`.
 
    `eval-notebook` evaluates the whole notebook into a results atom:
 
@@ -25,7 +26,7 @@
                   :plot? true :plot-name \"plot1\" :spec ...
                   :status :pending|:done|:error} ...]}
 
-   Named plot formats are read from `<notebook-base>.<plot>.edn` and written
+   Named plot formats are read from `<plot>.edn` beside `inb.clj` and written
    back through the notebook UI.
 
    Successful evaluations are persisted with Nippy into the context's
@@ -67,7 +68,7 @@
    (plot \"plot1\" (vegalite rows))
 
    The name must match `[A-Za-z0-9_-]+`; a named plot's editable format is
-   persisted as `<notebook-base>.<name>.edn` next to the notebook."
+   persisted as `<name>.edn` in the same folder as the notebook."
   [plot-name form]
   `(let [n# (str ~plot-name)]
      (when-not (valid-plot-name? n#)
@@ -168,9 +169,9 @@
 ;; ---------------------------------------------------------------------------
 
 (defn- notebook-base
-  "Notebook file base name: `demo/study/ns.inb.clj` -> `demo/study/ns`."
+  "Notebook folder path: `demo/study/ns/inb.clj` -> `demo/study/ns`."
   [nb]
-  (str/replace (:notebook/path nb) #"\.inb\.clj$" ""))
+  (str/replace (:notebook/path nb) #"/inb\.clj$" ""))
 
 (defn format-path
   "The File where PLOT-NAME's format EDN is stored for NB, or nil when the
@@ -178,13 +179,12 @@
   [nb plot-name]
   (when-let [file (:notebook/file nb)]
     (when (and file (:notebook/writable? nb) (valid-plot-name? plot-name))
-      (let [base (str/replace (.getName ^File file) #"\.inb\.clj$" "")]
-        (io/file (.getParentFile ^File file) (str base "." plot-name ".edn"))))))
+      (io/file (.getParentFile ^File file) (str plot-name ".edn")))))
 
 (defn format-resource-path
   "Classpath-relative path of PLOT-NAME's format EDN."
   [nb plot-name]
-  (str (notebook-base nb) "." plot-name ".edn"))
+  (str (notebook-base nb) "/" plot-name ".edn"))
 
 (defn read-format
   "Read PLOT-NAME's saved format for NB.
@@ -207,7 +207,7 @@
       :else {:spec nil :source :missing})))
 
 (defn write-format!
-  "Write SPEC as PLOT-NAME's format EDN next to NB.
+  "Write SPEC as PLOT-NAME's format EDN in NB's folder.
 
    Returns {:ok? true :path <path>} or {:ok? false :error <message>}."
   [nb plot-name spec]
@@ -454,8 +454,8 @@
 (defn set-cell-spec!
   "Persist a cell's edited plot spec.
 
-   A named plot writes `<notebook-base>.<name>.edn`; an unnamed plot only
-   updates the in-memory cell.  Returns {:ok? ...}."
+   A named plot writes `<name>.edn` in the notebook folder; an unnamed
+   plot only updates the in-memory cell.  Returns {:ok? ...}."
   [nb results-a cell-index spec]
   (let [cell (get-in @results-a [:cells cell-index])
         plot-name (:plot-name cell)

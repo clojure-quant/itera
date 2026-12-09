@@ -5,7 +5,7 @@
    [itera.notebook :as notebook]))
 
 (defn overview-page
-  "Form-1 view listing every `.inb.clj` notebook on the classpath."
+  "Form-1 view listing every `inb.clj` notebook on the classpath."
   [_ctx]
   (fn [_req]
     (let [notebooks (notebook/available-notebooks)]
@@ -16,8 +16,8 @@
                    (h/navigate :itera-model-list))
          "Models →"]]
        [:p {:style {:color "#64748b" :font-size "0.85rem"}}
-        "Notebooks are classpath resources ending in "
-        [:code ".inb.clj"] "."]
+        "Notebooks are classpath resources named "
+        [:code "inb.clj"] " in a folder named after their namespace."]
        (if (seq notebooks)
          [:ul {:style {:list-style-type "none" :padding-left "0"}}
           (for [nb notebooks]

@@ -24,9 +24,10 @@ https://github.com/clojure-quant/quanta-studio/blob/main/dev-plot/src/quanta/stu
 
 ## Notebooks
 
-A notebook is a namespace stored as a classpath resource ending in
-`.inb.clj`. Open `/itera/notebook` to list every discovered notebook; the demo
-ships with:
+A notebook is a namespace stored as a classpath resource named `inb.clj`
+in a folder named after the namespace (e.g. `demo/study/ns/inb.clj` for
+`demo.study.ns`). Open `/itera/notebook` to list every discovered notebook;
+the demo ships with:
 
 - `/itera/notebook/demo.study.ns.inb`
 - `/itera/notebook/demo.showcase.basics.inb`
@@ -54,9 +55,9 @@ sidebar.
 
 `itera.notebook/code` shows its body as a highlighted code block and then
 evaluates it (returning the body value). `itera.notebook/plot` names a plot;
-its editable format is read from and written to
-`<notebook-base>.<plot-name>.edn` next to the notebook
-(`demo/study/ns.plot1.edn` in the example above).
+its editable format is read from and written to `<plot-name>.edn` in the
+same folder as the notebook (`demo/study/ns/plot1.edn` in the example
+above).
 
 From the REPL, `(itera.notebook/eval-notebook nb)` evaluates a notebook and
 returns the results atom.

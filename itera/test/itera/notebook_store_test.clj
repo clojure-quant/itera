@@ -1,6 +1,7 @@
 (ns itera.notebook-store-test
   (:require
    [clojure.java.io :as io]
+   [clojure.string :as str]
    [clojure.test :refer [deftest is testing]]
    [itera.notebook :as notebook]
    [itera.notebook.store :as store]
@@ -28,7 +29,8 @@
   ([name file]
    {:notebook/name name
     :notebook/ns "itera.store-test"
-    :notebook/path (str name ".clj")
+    :notebook/path (str (-> name (str/replace #"\.inb$" "") (str/replace "." "/"))
+                          "/inb.clj")
     :notebook/content "(ns itera.store-test)"
     :notebook/file file
     :notebook/writable? (boolean file)}))
@@ -134,7 +136,7 @@
         ctx {:notebook-store dir}
         nb {:notebook/name "itera.eval-store.inb"
             :notebook/ns "itera.eval-store"
-            :notebook/path "itera/eval-store.inb.clj"
+            :notebook/path "itera/eval-store/inb.clj"
             :notebook/content (str "(ns itera.eval-store)\n"
                                    "(* 6 7)\n")
             :notebook/file nil
@@ -157,7 +159,7 @@
 
 (deftest load-cached-results-refreshes-named-plot-format-test
   (let [dir (temp-dir)
-        file (io/file dir "study.inb.clj")
+        file (io/file dir "study" "inb.clj")
         ctx {:notebook-store dir}
         nb (fake-nb "study.inb" file)
         results {:status :done
@@ -165,7 +167,7 @@
                           :value (->FakePlot 7) :plot? true
                           :plot-name "p" :spec {:old true}}]}]
     (try
-      (spit file "(ns study)")
+      (do (io/make-parents file) (spit file "(ns study)"))
       (is (:ok? (notebook/write-format! nb "p" {:new true})))
       (is (:ok? (store/save-results! ctx nb results)))
       (let [loaded (notebook/load-cached-results ctx nb)]

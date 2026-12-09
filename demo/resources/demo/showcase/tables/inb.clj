@@ -19,7 +19,7 @@
 
 ;;; ## rtable with a saved column format
 ;;;
-;;; The format lives in `demo/showcase/tables.people.edn`.
+;;; The format lives in `demo/showcase/tables/people.edn`.
 
 (plot "people" (rtable people))
 
@@ -29,7 +29,7 @@
 
 ;;; ## aggrid with a saved column-definition format
 ;;;
-;;; The format lives in `demo/showcase/tables.cars.edn`.
+;;; The format lives in `demo/showcase/tables/cars.edn`.
 
 (plot
  "cars"

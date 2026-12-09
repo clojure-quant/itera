@@ -1,24 +1,25 @@
 (ns itera.notebook.discover
   "Discover notebook files on the classpath.
 
-   A notebook is a classpath resource whose name ends with `.inb.clj`.  The
-   notebook name is the resource path with `.clj` removed and `/` replaced by
-   `.`:
+   A notebook is a classpath resource named exactly `inb.clj` in a folder
+   named after its namespace (the normal Clojure namespace-to-path logic).
+   The notebook name is the resource path with `.clj` removed and `/`
+   replaced by `.`:
 
-     demo/study/ns.inb.clj  ->  demo.study.ns.inb
+     demo/study/ns/inb.clj  ->  demo.study.ns.inb  (ns demo.study.ns)
 
    A descriptor is a map:
 
      {:notebook/name       \"demo.study.ns.inb\"
       :notebook/ns         \"demo.study.ns\"
-      :notebook/path       \"demo/study/ns.inb.clj\"
+      :notebook/path       \"demo/study/ns/inb.clj\"
       :notebook/content    \"...source...\"
       :notebook/file       <java.io.File or nil>
       :notebook/writable?  true|false}
 
    `:notebook/file` is present only when the notebook is a plain file in a
    classpath directory (not packaged inside a jar), so plot format EDN files
-   can be written next to it."
+   can be written in the same folder as the notebook."
   (:require
    [clojure.java.classpath :as classpath]
    [clojure.java.io :as io]
@@ -27,7 +28,13 @@
    [java.io File]
    [java.util.jar JarEntry JarFile]))
 
-(def extension ".inb.clj")
+(def notebook-filename "inb.clj")
+
+(defn- notebook-path?
+  "True when PATH (a classpath-relative resource path) names a notebook:
+   a file called `inb.clj` inside a namespace folder."
+  [path]
+  (str/ends-with? path (str "/" notebook-filename)))
 
 (defn- jar-notebook-paths []
   (mapcat
@@ -37,7 +44,7 @@
             enumeration-seq
             (filter (fn [^JarEntry e]
                       (and (not (.isDirectory e))
-                           (str/ends-with? (.getName e) extension))))
+                           (notebook-path? (.getName e)))))
             (mapv (fn [^JarEntry e] (.getName e))))
        (finally
          (.close jar))))
@@ -51,14 +58,15 @@
    (fn [^File root]
      (let [root-path (.toPath root)]
        (->> (file-seq root)
-            (filter (fn [^File f]
-                      (and (.isFile f)
-                           (str/ends-with? (.getName f) extension))))
+            (filter #(.isFile ^File %))
             (map (fn [^File f]
                    [(-> (.relativize root-path (.toPath f))
                         (str)
                         (str/replace File/separator "/"))
-                    f])))))
+                    f]))
+            ;; notebook-path? also excludes a root-level inb.clj, which
+            ;; has no namespace folder.
+            (filter (fn [[path _]] (notebook-path? path))))))
    (classpath/classpath-directories)))
 
 (defn- relative->name [path]

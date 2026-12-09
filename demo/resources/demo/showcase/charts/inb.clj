@@ -49,7 +49,7 @@
 ;;; ## Vega-Lite
 ;;;
 ;;; The chart specification is the named plot's editable format, stored in
-;;; `demo/showcase/charts.vega-bars.edn`.
+;;; `demo/showcase/charts/vega-bars.edn`.
 
 (plot
  "vega-bars"

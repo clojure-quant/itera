@@ -72,7 +72,7 @@
     (is (some #{"itera.notebook-fixture.inb"} names))
     (let [n (nb/find-notebook "itera.notebook-fixture.inb")]
       (is (= "itera.notebook-fixture" (:notebook/ns n)))
-      (is (= "itera/notebook-fixture.inb.clj" (:notebook/path n)))
+      (is (= "itera/notebook-fixture/inb.clj" (:notebook/path n)))
       (is (true? (:notebook/writable? n))))))
 
 (deftest eval-notebook-streams-results-test
@@ -96,16 +96,20 @@
 
 (deftest format-read-write-test
   (let [dir (temp-dir)
-        file (io/file dir "study.inb.clj")
+        file (io/file dir "study" "inb.clj")
         nb {:notebook/name "study.inb"
             :notebook/ns "study"
-            :notebook/path "study.inb.clj"
+            :notebook/path "study/inb.clj"
             :notebook/file file
             :notebook/writable? true}]
     (try
-      (spit file "(ns study)")
-      (testing "format path replaces .inb.clj with .<plot>.edn"
-        (is (= (io/file dir "study.plot1.edn") (nb/format-path nb "plot1"))))
+      (do (io/make-parents file) (spit file "(ns study)"))
+      (testing "format EDN sits beside inb.clj, named <plot>.edn"
+        (is (= (io/file dir "study" "plot1.edn") (nb/format-path nb "plot1")))
+        (is (= "study/plot1.edn" (nb/format-resource-path nb "plot1")))
+        (is (= "demo/study1/plot1.edn"
+               (nb/format-resource-path {:notebook/path "demo/study1/inb.clj"}
+                                        "plot1"))))
       (testing "missing format reports :missing"
         (is (= :missing (:source (nb/read-format nb "plot1")))))
       (testing "write then read round-trips EDN"
@@ -124,16 +128,16 @@
 
 (deftest set-cell-spec-persists-named-plot-test
   (let [dir (temp-dir)
-        file (io/file dir "study.inb.clj")
+        file (io/file dir "study" "inb.clj")
         nb {:notebook/name "study.inb"
             :notebook/ns "study"
-            :notebook/path "study.inb.clj"
+            :notebook/path "study/inb.clj"
             :notebook/file file
             :notebook/writable? true}
         results (atom {:cells [{:index 0 :type :code :plot? true
                                 :plot-name "plot1" :spec {:old true}}]} )]
     (try
-      (spit file "(ns study)")
+      (do (io/make-parents file) (spit file "(ns study)"))
       (nb/set-cell-spec! nb results 0 {:new true})
       (is (= {:new true} (get-in @results [:cells 0 :spec])))
       (is (= :file (get-in @results [:cells 0 :spec-source])))
